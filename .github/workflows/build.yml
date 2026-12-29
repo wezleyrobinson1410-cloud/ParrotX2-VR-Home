@@ -1,0 +1,32 @@
+name: ParrotX2 VR Home Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Quest APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Project Files
+        run: |
+          echo "Checking ParrotX2 project..."
+          if [ ! -f ProjectSettings/ProjectVersion.txt ]; then
+            echo "ERROR: Unity project files are missing."
+            echo "Add the Unity project before building."
+            exit 1
+          fi
+
+      - name: Build Instructions
+        run: |
+          echo "Unity project detected."
+          echo "Configure Unity Android build next."

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParrotX2 VR Home</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #050508;
+  font-family: Arial, sans-serif;
+}
+
+#label {
+  position: fixed;
+  top: 15px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #ff244b;
+  font-weight: bold;
+  letter-spacing: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+<div id="label">PARROTX2 VR HOME</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05030c);
+scene.fog = new THREE.FogExp2(0x09020d, 0.012);
+
+const camera = new THREE.PerspectiveCamera(
+  70, window.innerWidth / window.innerHeight, 0.1, 300
+);
+camera.position.set(0, 1.6, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+document.body.appendChild(VRButton.createButton(renderer));
+
+scene.add(new THREE.HemisphereLight(0x7777aa, 0x170008, 2));
+
+const redLight = new THREE.PointLight(0xff003c, 100, 35);
+redLight.position.set(0, 5, -4);
+scene.add(redLight);
+
+function material(color, emissive = 0x000000) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    roughness: 0.7
+  });
+}
+
+function box(x, y, z, sx, sy, sz, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz), mat
+  );
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  return mesh;
+}
+
+// Dark ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  material(0x100c18)
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+scene.add(ground);
+
+// Glowing circular platform
+const ring = new THREE.Mesh(
+  new THREE.TorusGeometry(3, 0.055, 12, 100),
+  material(0xff123f, 0xff002b)
+);
+ring.rotation.x = Math.PI / 2;
+ring.position.set(0, 0.02, 0);
+scene.add(ring);
+
+// Giant red moon
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(5, 48, 48),
+  new THREE.MeshBasicMaterial({ color: 0x8f092a })
+);
+moon.position.set(0, 12, -35);
+scene.add(moon);
+
+// Moon glow
+const glow = new THREE.Mesh(
+  new THREE.SphereGeometry(5.35, 32, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xff0033,
+    transparent: true,
+    opacity: 0.12,
+    side: THREE.BackSide
+  })
+);
+glow.position.copy(moon.position);
+scene.add(glow);
+
+// Distant futuristic buildings
+for (let i = 0; i < 38; i++) {
+  const x = (Math.random() - 0.5) * 65;
+  const z = -8 - Math.random() * 38;
+  const h = 2 + Math.random() * 9;
+
+  box(
+    x, h / 2, z,
+    1 + Math.random() * 3, h, 1.5,
+    material(0x17111f)
+  );
+
+  if (i % 3 === 0) {
+    box(
+      x, h * 0.6, z + 0.8,
+      0.06, 0.15, 0.04,
+      material(0xff174f, 0xff0033)
+    );
+  }
+}
+
+// Stylized red trees
+function tree(x, z) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.22, 2.5, 8),
+    material(0x21131c)
+  );
+  trunk.position.set(x, 1.25, z);
+  scene.add(trunk);
+
+  for (let i = 0; i < 5; i++) {
+    const branch = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.65 + Math.random() * 0.4, 1),
+      material(0x6e1035, 0xff0033)
+    );
+    branch.position.set(
+      x + (Math.random() - 0.5) * 1.7,
+      2 + Math.random() * 2,
+      z + (Math.random() - 0.5) * 1.5
+    );
+    branch.scale.y = 0.6;
+    scene.add(branch);
+  }
+}
+
+for (let i = 0; i < 16; i++) {
+  const side = i % 2 === 0 ? -1 : 1;
+  tree(side * (4 + Math.random() * 10), -4 - Math.random() * 25);
+}
+
+// Create floating menu panels
+function makePanel(title, subtitle, x, y, z, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#100912';
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.strokeStyle = '#ff174f';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(5, 5, 502, 246);
+
+  ctx.fillStyle = '#ff174f';
+  ctx.font = 'bold 42px Arial';
+  ctx.fillText(title, 28, 100);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '25px Arial';
+  ctx.fillText(subtitle, 28, 160);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide
+    })
+  );
+
+  panel.position.set(x, y, z);
+  scene.add(panel);
+  return panel;
+}
+
+// Main dashboard
+makePanel(
+  'PARROTX2',
+  'YOUR WORLD. YOUR RULES.',
+  0, 2.4, -5, 4.2, 2.1
+);
+
+// Menu tiles
+makePanel('GAMES', 'Gaming Hub', -2.2, 0.8, -4.7, 1.7, 0.8);
+makePanel('MODS', 'Mod Collection', 0, 0.8, -4.7, 1.7, 0.8);
+makePanel('SETTINGS', 'Preferences', 2.2, 0.8, -4.7, 1.7, 0.8);
+
+// Stars
+const starGeometry = new THREE.BufferGeometry();
+const stars = [];
+
+for (let i = 0; i < 1200; i++) {
+  stars.push(
+    (Math.random() - 0.5) * 150,
+    Math.random() * 45,
+    -Math.random() * 100
+  );
+}
+
+starGeometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(stars, 3)
+);
+
+scene.add(new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({
+    color: 0xff718f,
+    size: 0.12
+  })
+));
+
+// Animation
+renderer.setAnimationLoop(() => {
+  ring.rotation.z += 0.0005;
+  renderer.render(scene, camera);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

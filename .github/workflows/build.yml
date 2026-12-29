@@ -1,4 +1,4 @@
-name: ParrotX2 VR Home Build
+name: ParrotX2 VR Home APK
 
 on:
   workflow_dispatch:
@@ -10,23 +10,256 @@ permissions:
 
 jobs:
   build:
-    name: Build Quest APK
+    name: Build ParrotX2
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Check Project Files
-        run: |
-          echo "Checking ParrotX2 project..."
-          if [ ! -f ProjectSettings/ProjectVersion.txt ]; then
-            echo "ERROR: Unity project files are missing."
-            echo "Add the Unity project before building."
-            exit 1
-          fi
+      - name: Set Up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - name: Build Instructions
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Generate Android Project
+        shell: bash
         run: |
-          echo "Unity project detected."
-          echo "Configure Unity Android build next."
+          mkdir -p app/src/main/java/com/parrotx2/vrhome
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = "ParrotX2-VR-Home"
+          include(":app")
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.6.1' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.parrotx2.vrhome'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.parrotx2.vrhome'
+                  minSdk 29
+                  targetSdk 32
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="ParrotX2 VR Home"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/parrotx2/vrhome/MainActivity.java <<'EOF'
+          package com.parrotx2.vrhome;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+
+          public class MainActivity extends Activity {
+              int red = Color.rgb(255, 45, 65);
+              int panel = Color.rgb(25, 25, 33);
+              LinearLayout root;
+              TextView status;
+
+              GradientDrawable shape(int color, int radius) {
+                  GradientDrawable d = new GradientDrawable();
+                  d.setColor(color);
+                  d.setCornerRadius(radius);
+                  return d;
+              }
+
+              TextView text(String value, int size, int color) {
+                  TextView t = new TextView(this);
+                  t.setText(value);
+                  t.setTextSize(size);
+                  t.setTextColor(color);
+                  t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  t.setGravity(Gravity.CENTER_VERTICAL);
+                  return t;
+              }
+
+              void space(LinearLayout layout, int height) {
+                  View v = new View(this);
+                  layout.addView(v, new LinearLayout.LayoutParams(1, height));
+              }
+
+              Button button(String label) {
+                  Button b = new Button(this);
+                  b.setText(label);
+                  b.setTextColor(Color.WHITE);
+                  b.setTextSize(15);
+                  b.setAllCaps(false);
+                  b.setBackground(shape(Color.rgb(45, 25, 34), 20));
+                  return b;
+              }
+
+              void card(String title, String description, String message) {
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setPadding(20, 15, 20, 15);
+                  box.setBackground(shape(panel, 22));
+
+                  TextView heading = text(title, 20, red);
+                  box.addView(heading);
+
+                  TextView detail = text(description, 14, Color.LTGRAY);
+                  box.addView(detail);
+
+                  space(box, 8);
+
+                  Button open = button("Open " + title);
+                  open.setOnClickListener(v -> status.setText(message));
+                  box.addView(open);
+
+                  LinearLayout.LayoutParams lp =
+                      new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT);
+                  lp.setMargins(0, 0, 0, 14);
+                  root.addView(box, lp);
+              }
+
+              @Override
+              public void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  getWindow().setStatusBarColor(Color.BLACK);
+                  getWindow().setNavigationBarColor(Color.BLACK);
+                  getWindow().getDecorView().setSystemUiVisibility(0);
+
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setBackgroundColor(Color.rgb(10, 10, 15));
+
+                  root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(22, 28, 22, 28);
+                  scroll.addView(root);
+                  setContentView(scroll);
+
+                  TextView brand = text("PARROTX2", 34, red);
+                  brand.setGravity(Gravity.CENTER);
+                  root.addView(brand);
+
+                  TextView subtitle = text(
+                      "VR HOME  /  GAMING HUB", 13, Color.LTGRAY);
+                  subtitle.setGravity(Gravity.CENTER);
+                  root.addView(subtitle);
+
+                  space(root, 22);
+
+                  LinearLayout banner = new LinearLayout(this);
+                  banner.setOrientation(LinearLayout.VERTICAL);
+                  banner.setPadding(22, 24, 22, 24);
+                  banner.setBackground(shape(Color.rgb(48, 15, 25), 24));
+
+                  banner.addView(text("WELCOME BACK", 14, Color.LTGRAY));
+                  banner.addView(text("YOUR WORLD. YOUR RULES.", 23, Color.WHITE));
+                  banner.addView(text(
+                      "Custom gaming starts here.", 14, Color.LTGRAY));
+
+                  root.addView(banner);
+                  space(root, 20);
+
+                  status = text("SYSTEM STATUS  •  APP READY", 14, red);
+                  root.addView(status);
+                  space(root, 15);
+
+                  card("Games", "Your gaming hub",
+                      "Games selected. No games are installed by this app.");
+
+                  card("Mods", "Explore your mod collection",
+                      "Mods selected. No mods are included.");
+
+                  card("Settings", "Customize your experience",
+                      "ParrotX2 version 1.0 | Interface settings");
+
+                  card("Store", "Your future content hub",
+                      "Store selected. No purchases are available.");
+
+                  Button home = button("Return to ParrotX2 Home");
+                  home.setOnClickListener(v ->
+                      status.setText("WELCOME HOME • PARROTX2"));
+                  root.addView(home);
+
+                  space(root, 18);
+
+                  TextView footer = text(
+                      "PARROTX2  •  BUILT FOR VR GAMERS",
+                      12, Color.GRAY);
+                  footer.setGravity(Gravity.CENTER);
+                  root.addView(footer);
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Rename APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk \
+            release/ParrotX2-VR-Home.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ParrotX2-VR-Home
+          path: release/ParrotX2-VR-Home.apk
+          if-no-files-found: error

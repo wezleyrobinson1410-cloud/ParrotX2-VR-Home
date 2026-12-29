@@ -3,28 +3,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ParrotX2 VR Home</title>
+<title>ParrotX2 Horror</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   overflow: hidden;
-  background: #050508;
+  background: #08060b;
+  color: white;
   font-family: Arial, sans-serif;
 }
 
-#label {
+#hud {
   position: fixed;
-  top: 15px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #ff244b;
-  font-weight: bold;
-  letter-spacing: 4px;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid #a71939;
+  border-radius: 12px;
+  background: rgba(12, 8, 15, .9);
   pointer-events: none;
-  z-index: 1;
 }
+
+h2 {
+  color: #ff3158;
+  margin: 0 0 12px;
+}
+
+#healthbar {
+  height: 10px;
+  background: #38212a;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+#health {
+  width: 100%;
+  height: 100%;
+  background: #ff3158;
+}
+
+#message {
+  color: #ff849b;
+  min-height: 35px;
+  margin-top: 10px;
+}
+
+#controls {
+  position: fixed;
+  bottom: 14px;
+  left: 14px;
+  z-index: 5;
+  background: rgba(12, 8, 15, .9);
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(5, 3, 8, .95);
+}
+
+#intro {
+  width: min(90%, 440px);
+  padding: 28px;
+  text-align: center;
+  border: 1px solid #ff3158;
+  border-radius: 18px;
+  background: #100a12;
+}
+
+button {
+  color: white;
+  background: #a30d30;
+  border: 1px solid #ff4265;
+  border-radius: 9px;
+  padding: 13px 20px;
+  margin: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:active { background: #e32650; }
+
+.small { color: #b9aab5; font-size: 13px; }
 </style>
 
 <script type="importmap">
@@ -38,227 +112,494 @@ body {
 </head>
 
 <body>
-<div id="label">PARROTX2 VR HOME</div>
+
+<div id="hud">
+  <h2>PARROTX2</h2>
+  <div>RUN STATUS: <span id="status">LOBBY</span></div>
+  <div>HEALTH: <span id="hptext">100</span>%</div>
+  <div id="health"><div></div></div>
+  <div>LOOT: <span id="loottext">0</span></div>
+  <div>EXTRACTED: <span id="savedtext">0</span></div>
+  <div id="message">Welcome home, survivor.</div>
+</div>
+
+<div id="controls">
+  DESKTOP CONTROLS<br>
+  WASD: Move<br>
+  Mouse: Look around<br>
+  E: Collect loot / extract<br>
+  ESC: Release mouse
+</div>
+
+<div id="overlay">
+  <div id="intro">
+    <h1 style="color:#ff3158">PARROTX2</h1>
+    <h3>THE CITY ISN'T SAFE</h3>
+    <p>Explore the abandoned city, collect supplies, and escape before the creature catches you.</p>
+    <p class="small">Prototype V1 · Single Player</p>
+    <button id="start">ENTER THE CITY</button>
+    <p class="small">VR users can enter VR after the world loads.</p>
+  </div>
+</div>
 
 <script type="module">
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05030c);
-scene.fog = new THREE.FogExp2(0x09020d, 0.012);
+scene.background = new THREE.Color(0x080711);
+scene.fog = new THREE.FogExp2(0x080711, 0.012);
 
 const camera = new THREE.PerspectiveCamera(
-  70, window.innerWidth / window.innerHeight, 0.1, 300
+  75, innerWidth / innerHeight, 0.1, 180
 );
-camera.position.set(0, 1.6, 5);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.setSize(window.innerWidth, window.innerHeight);
+camera.position.set(0, 1.65, 0);
+
+const player = new THREE.Group();
+player.position.set(0, 0, 5);
+player.add(camera);
+scene.add(player);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.xr.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-document.body.appendChild(renderer.domElement);
 
+document.body.appendChild(renderer.domElement);
 document.body.appendChild(VRButton.createButton(renderer));
 
-scene.add(new THREE.HemisphereLight(0x7777aa, 0x170008, 2));
+scene.add(new THREE.HemisphereLight(0x9999bb, 0x160811, 1.8));
 
-const redLight = new THREE.PointLight(0xff003c, 100, 35);
-redLight.position.set(0, 5, -4);
+const moonLight = new THREE.PointLight(0xff174f, 90, 75);
+moonLight.position.set(0, 12, -25);
+scene.add(moonLight);
+
+const redLight = new THREE.PointLight(0xff174f, 20, 22);
+redLight.position.set(0, 4, 0);
 scene.add(redLight);
 
-function material(color, emissive = 0x000000) {
-  return new THREE.MeshStandardMaterial({
+const mat = (color, emissive = 0x000000) =>
+  new THREE.MeshStandardMaterial({
     color,
     emissive,
-    roughness: 0.7
+    roughness: 0.85,
+    flatShading: true
   });
-}
 
-function box(x, y, z, sx, sy, sz, mat) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx, sy, sz), mat
+const groundMat = mat(0x19151e);
+const wallMat = mat(0x28212e);
+const darkMat = mat(0x100d16);
+const redMat = mat(0xff174f, 0x8a001f);
+const lootMat = mat(0x35ffad, 0x087b50);
+
+function box(x, y, z, sx, sy, sz, material) {
+  const obj = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    material
   );
-  mesh.position.set(x, y, z);
-  scene.add(mesh);
-  return mesh;
+
+  obj.position.set(x, y, z);
+  scene.add(obj);
+  return obj;
 }
 
-// Dark ground
+function sphere(x, y, z, radius, material) {
+  const obj = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(radius, 1),
+    material
+  );
+
+  obj.position.set(x, y, z);
+  scene.add(obj);
+  return obj;
+}
+
+// World ground
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  material(0x100c18)
+  new THREE.PlaneGeometry(160, 160),
+  groundMat
 );
+
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.05;
+ground.position.y = -0.12;
 scene.add(ground);
 
-// Glowing circular platform
-const ring = new THREE.Mesh(
-  new THREE.TorusGeometry(3, 0.055, 12, 100),
-  material(0xff123f, 0xff002b)
-);
-ring.rotation.x = Math.PI / 2;
-ring.position.set(0, 0.02, 0);
-scene.add(ring);
+// Roads
+box(0, -0.04, -20, 9, 0.04, 90, darkMat);
 
-// Giant red moon
-const moon = new THREE.Mesh(
-  new THREE.SphereGeometry(5, 48, 48),
-  new THREE.MeshBasicMaterial({ color: 0x8f092a })
-);
-moon.position.set(0, 12, -35);
-scene.add(moon);
+// Red moon
+sphere(0, 13, -37, 5, mat(0x9d1639, 0x450015));
 
-// Moon glow
-const glow = new THREE.Mesh(
-  new THREE.SphereGeometry(5.35, 32, 32),
-  new THREE.MeshBasicMaterial({
-    color: 0xff0033,
-    transparent: true,
-    opacity: 0.12,
-    side: THREE.BackSide
-  })
-);
-glow.position.copy(moon.position);
-scene.add(glow);
+// Dorm lobby
+box(0, 1.5, 5, 12, 3, 0.4, wallMat);
+box(-6, 1.5, 0, 0.4, 3, 10, wallMat);
+box(6, 1.5, 0, 0.4, 3, 10, wallMat);
+box(0, 3.1, 0, 12, 0.3, 10, wallMat);
 
-// Distant futuristic buildings
-for (let i = 0; i < 38; i++) {
-  const x = (Math.random() - 0.5) * 65;
-  const z = -8 - Math.random() * 38;
-  const h = 2 + Math.random() * 9;
+// Lobby door opening is represented by a glowing exit marker.
+box(0, 0.04, -3, 2.2, 0.08, 0.2, redMat);
 
-  box(
-    x, h / 2, z,
-    1 + Math.random() * 3, h, 1.5,
-    material(0x17111f)
-  );
-
-  if (i % 3 === 0) {
-    box(
-      x, h * 0.6, z + 0.8,
-      0.06, 0.15, 0.04,
-      material(0xff174f, 0xff0033)
-    );
-  }
+// Dorm beds
+for (const x of [-3.5, 3.5]) {
+  box(x, 0.45, 2, 2, 0.4, 3, darkMat);
+  box(x, 0.7, 1, 1.7, 0.12, 0.7, mat(0x8b1837));
 }
 
-// Stylized red trees
-function tree(x, z) {
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.22, 2.5, 8),
-    material(0x21131c)
-  );
-  trunk.position.set(x, 1.25, z);
-  scene.add(trunk);
-
-  for (let i = 0; i < 5; i++) {
-    const branch = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.65 + Math.random() * 0.4, 1),
-      material(0x6e1035, 0xff0033)
-    );
-    branch.position.set(
-      x + (Math.random() - 0.5) * 1.7,
-      2 + Math.random() * 2,
-      z + (Math.random() - 0.5) * 1.5
-    );
-    branch.scale.y = 0.6;
-    scene.add(branch);
-  }
-}
-
-for (let i = 0; i < 16; i++) {
+// City buildings
+for (let i = 0; i < 36; i++) {
   const side = i % 2 === 0 ? -1 : 1;
-  tree(side * (4 + Math.random() * 10), -4 - Math.random() * 25);
+  const x = side * (7 + Math.random() * 16);
+  const z = -5 - Math.random() * 65;
+  const h = 3 + Math.random() * 9;
+
+  box(x, h / 2, z,
+      3 + Math.random() * 3, h, 3 + Math.random() * 3,
+      wallMat);
+
+  // Simple glowing windows
+  for (let j = 0; j < 3; j++) {
+    box(
+      x, 1 + j * 1.7, z + 1.6,
+      0.35, 0.5, 0.06,
+      j % 2 ? redMat : mat(0x53435e)
+    );
+  }
 }
 
-// Create floating menu panels
-function makePanel(title, subtitle, x, y, z, width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#100912';
-  ctx.fillRect(0, 0, 512, 256);
-
-  ctx.strokeStyle = '#ff174f';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(5, 5, 502, 246);
-
-  ctx.fillStyle = '#ff174f';
-  ctx.font = 'bold 42px Arial';
-  ctx.fillText(title, 28, 100);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '25px Arial';
-  ctx.fillText(subtitle, 28, 160);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    new THREE.MeshBasicMaterial({
-      map: texture,
-      side: THREE.DoubleSide
-    })
-  );
-
-  panel.position.set(x, y, z);
-  scene.add(panel);
-  return panel;
+// Streetlights
+for (let z = 0; z > -55; z -= 9) {
+  for (const x of [-5.5, 5.5]) {
+    box(x, 2, z, 0.12, 4, 0.12, darkMat);
+    sphere(x, 4, z, 0.22, redMat);
+  }
 }
 
-// Main dashboard
-makePanel(
-  'PARROTX2',
-  'YOUR WORLD. YOUR RULES.',
-  0, 2.4, -5, 4.2, 2.1
+// Extraction zone
+const extraction = new THREE.Mesh(
+  new THREE.TorusGeometry(2, 0.09, 8, 36),
+  redMat
 );
 
-// Menu tiles
-makePanel('GAMES', 'Gaming Hub', -2.2, 0.8, -4.7, 1.7, 0.8);
-makePanel('MODS', 'Mod Collection', 0, 0.8, -4.7, 1.7, 0.8);
-makePanel('SETTINGS', 'Preferences', 2.2, 0.8, -4.7, 1.7, 0.8);
+extraction.rotation.x = Math.PI / 2;
+extraction.position.set(0, 0.06, -49);
+scene.add(extraction);
 
-// Stars
-const starGeometry = new THREE.BufferGeometry();
-const stars = [];
+// Player state
+let health = 100;
+let loot = 0;
+let saved = 0;
+let running = false;
+let gameOver = false;
+let damageTimer = 0;
+let lastTime = performance.now();
 
-for (let i = 0; i < 1200; i++) {
-  stars.push(
-    (Math.random() - 0.5) * 150,
-    Math.random() * 45,
-    -Math.random() * 100
+const keys = {};
+const lootItems = [];
+const colliders = [];
+
+function makeLoot(x, z) {
+  const item = sphere(x, 0.55, z, 0.35, lootMat);
+  item.userData.collected = false;
+  lootItems.push(item);
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.5, 0.035, 6, 20),
+    redMat
+  );
+
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(x, 0.1, z);
+  scene.add(ring);
+}
+
+for (let i = 0; i < 14; i++) {
+  makeLoot(
+    (Math.random() - 0.5) * 18,
+    -7 - Math.random() * 36
   );
 }
 
-starGeometry.setAttribute(
-  'position',
-  new THREE.Float32BufferAttribute(stars, 3)
-);
+// Collision blocks
+// The initial dorm walls surround the lobby. City movement is
+// intentionally open in this starter prototype.
 
-scene.add(new THREE.Points(
-  starGeometry,
-  new THREE.PointsMaterial({
-    color: 0xff718f,
-    size: 0.12
-  })
-));
+function createMonster(x, z) {
+  const monster = new THREE.Group();
 
-// Animation
+  const body = sphere(0, 1.2, 0, 0.65, mat(0x3a1224));
+  body.scale.set(0.85, 1.25, 0.75);
+  monster.add(body);
+
+  const head = sphere(0, 2.25, 0, 0.48, mat(0x55152e));
+  monster.add(head);
+
+  for (const side of [-1, 1]) {
+    const eye = sphere(
+      side * 0.18, 2.3, -0.4, 0.1, redMat
+    );
+    monster.add(eye);
+  }
+
+  monster.position.set(x, 0, z);
+  monster.userData.speed = 1.05;
+  scene.add(monster);
+  return monster;
+}
+
+const monsters = [
+  createMonster(8, -16),
+  createMonster(-8, -30),
+  createMonster(3, -42)
+];
+
+const statusEl = document.getElementById('status');
+const hpEl = document.getElementById('hptext');
+const healthEl = document.querySelector('#health > div');
+const lootEl = document.getElementById('loottext');
+const savedEl = document.getElementById('savedtext');
+const messageEl = document.getElementById('message');
+
+function message(text) {
+  messageEl.textContent = text;
+}
+
+function updateHUD() {
+  hpEl.textContent = Math.max(0, Math.floor(health));
+  healthEl.style.width = Math.max(0, health) + '%';
+  lootEl.textContent = loot;
+  savedEl.textContent = saved;
+}
+
+function endGame(text) {
+  gameOver = true;
+  running = false;
+  statusEl.textContent = 'RUN ENDED';
+  message(text);
+}
+
+function collectNearby() {
+  if (!running || gameOver) return;
+
+  let found = false;
+
+  for (const item of lootItems) {
+    if (item.userData.collected) continue;
+
+    if (player.position.distanceTo(item.position) < 1.8) {
+      item.userData.collected = true;
+      scene.remove(item);
+      loot += 1;
+      found = true;
+    }
+  }
+
+  if (found) {
+    message('Supply collected');
+    updateHUD();
+  }
+
+  const dist = player.position.distanceTo(
+    new THREE.Vector3(0, 0, -49)
+  );
+
+  if (dist < 2.5) {
+    saved += loot;
+    loot = 0;
+    updateHUD();
+    message('Extraction successful. Supplies secured.');
+    statusEl.textContent = 'EXTRACTED';
+    running = false;
+  }
+}
+
+function interact() {
+  collectNearby();
+}
+
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+
+  if (e.code === 'KeyE') interact();
+
+  if (e.code === 'KeyR' && gameOver) location.reload();
+});
+
+document.addEventListener('keyup', e => {
+  keys[e.code] = false;
+});
+
+// Desktop mouse look
+let yaw = 0;
+let pitch = 0;
+let mouseLocked = false;
+
+renderer.domElement.addEventListener('click', () => {
+  if (running && !renderer.xr.isPresenting) {
+    renderer.domElement.requestPointerLock?.();
+  }
+});
+
+document.addEventListener('pointerlockchange', () => {
+  mouseLocked = document.pointerLockElement === renderer.domElement;
+});
+
+document.addEventListener('mousemove', e => {
+  if (!mouseLocked) return;
+
+  yaw -= e.movementX * 0.002;
+  pitch -= e.movementY * 0.002;
+  pitch = THREE.MathUtils.clamp(pitch, -1.3, 1.3);
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+});
+
+document.getElementById('start').onclick = () => {
+  document.getElementById('overlay').style.display = 'none';
+  running = true;
+  statusEl.textContent = 'IN THE CITY';
+  message('Find supplies and reach extraction.');
+};
+
+// Movement
+const direction = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+
+function updateMovement(dt) {
+  if (!running || gameOver) return;
+
+  let forwardInput = 0;
+  let sideInput = 0;
+
+  if (keys['KeyW'] || keys['ArrowUp']) forwardInput += 1;
+  if (keys['KeyS'] || keys['ArrowDown']) forwardInput -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) sideInput += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) sideInput -= 1;
+
+  // WebXR left-controller thumbstick movement
+  if (renderer.xr.isPresenting) {
+    const session = renderer.xr.getSession();
+
+    if (session) {
+      for (const source of session.inputSources) {
+        if (!source.gamepad) continue;
+
+        if (source.handedness === 'left') {
+          const axes = source.gamepad.axes;
+
+          if (axes.length >= 4) {
+            sideInput = axes[2];
+            forwardInput = -axes[3];
+          } else if (axes.length >= 2) {
+            sideInput = axes[0];
+            forwardInput = -axes[1];
+          }
+        }
+      }
+    }
+  }
+
+  direction.set(0, 0, 0);
+
+  // Use headset direction in VR and mouse direction on desktop.
+  const viewDirection = new THREE.Vector3();
+  camera.getWorldDirection(viewDirection);
+  viewDirection.y = 0;
+  viewDirection.normalize();
+
+  forward.copy(viewDirection);
+  right.crossVectors(forward, new THREE.Vector3(0, 1, 0))
+       .normalize();
+
+  direction.addScaledVector(forward, forwardInput);
+  direction.addScaledVector(right, sideInput);
+
+  if (direction.lengthSq() > 1) direction.normalize();
+
+  const speed = health < 50 ? 1.5 : 3.2;
+  player.position.addScaledVector(direction, speed * dt);
+
+  // Keep the player inside the prototype map.
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x, -27, 27
+  );
+
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z, -62, 9
+  );
+
+  player.position.y = 0;
+}
+
+// Monster AI
+function updateMonsters(dt) {
+  if (!running || gameOver) return;
+
+  for (const monster of monsters) {
+    const dx = player.position.x - monster.position.x;
+    const dz = player.position.z - monster.position.z;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+
+    if (distance > 1.5) {
+      monster.position.x += dx / Math.max(distance, 0.001)
+        * monster.userData.speed * dt;
+
+      monster.position.z += dz / Math.max(distance, 0.001)
+        * monster.userData.speed * dt;
+    } else if (performance.now() - damageTimer > 1000) {
+      health -= 10;
+      damageTimer = performance.now();
+      updateHUD();
+      message('The creature caught you. Escape!');
+
+      if (health <= 0) {
+        health = 0;
+        updateHUD();
+        endGame('Run failed. Press R to restart.');
+      }
+    }
+
+    monster.lookAt(player.position.x, 1, player.position.z);
+  }
+}
+
+// Render
 renderer.setAnimationLoop(() => {
-  ring.rotation.z += 0.0005;
+  const now = performance.now();
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  updateMovement(dt);
+  updateMonsters(dt);
+
+  extraction.rotation.z += dt * 0.4;
+
+  for (const item of lootItems) {
+    if (!item.userData.collected) {
+      item.rotation.y += dt;
+      item.position.y = 0.55 + Math.sin(now * 0.002) * 0.08;
+    }
+  }
+
   renderer.render(scene, camera);
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(innerWidth, innerHeight);
 });
+
+updateHUD();
 </script>
 </body>
 </html>
